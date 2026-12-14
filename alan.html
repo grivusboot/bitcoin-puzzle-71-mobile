@@ -1,0 +1,756 @@
+<!doctype html>
+<html lang="ro">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>BTC Vanity Range (Mobile) — fără worker, UI fluid</title>
+<style>
+  :root{--bg:#0b0f14;--fg:#e6edf3;--muted:#9fb1c3;--card:#121923;--acc:#4da3ff;--ok:#22c55e;--warn:#f59e0b;--err:#ef4444;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;} 
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,Segoe UI,Roboto,Ubuntu,"Helvetica Neue",Arial;font-size:16px;line-height:1.5;}
+  
+  /* Mobile-first header */
+  header{padding:20px 16px;border-bottom:1px solid #1f2937;background:linear-gradient(180deg,#111827,#0b0f14);text-align:center;}
+  h1{font-size:22px;margin:0;font-weight:700;} 
+  .sub{color:var(--muted);font-size:14px;margin-top:8px;line-height:1.4;}
+  
+  /* Mobile-optimized layout */
+  main{padding:16px;display:flex;flex-direction:column;gap:20px;max-width:100%;overflow-x:hidden;}
+  .card{background:var(--card);border:1px solid #1f2937;border-radius:20px;padding:20px;box-shadow:0 4px 16px rgba(0,0,0,0.3);}
+  
+  /* Large, touch-friendly inputs */
+  label{display:block;font-size:14px;color:var(--muted);margin-bottom:8px;font-weight:600;}
+  input,select,button{
+    width:100%;padding:16px 20px;border-radius:16px;border:2px solid #243244;
+    background:#0e1520;color:var(--fg);outline:none;font-size:16px;
+    transition:all 0.2s ease;min-height:56px;
+  }
+  input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(77,163,255,0.1);}
+  input::placeholder{color:#8292a6;}
+  
+  /* Stack inputs vertically on mobile */
+  .row{display:flex;flex-direction:column;gap:16px;}
+  
+  /* Large, accessible buttons */
+  .btns{display:flex;flex-direction:column;gap:12px;}
+  button{
+    cursor:pointer;font-weight:700;font-size:16px;border-radius:16px;
+    min-height:56px;transition:all 0.2s ease;position:relative;
+  }
+  button:active{transform:scale(0.98);}
+  .primary{background:var(--acc);border-color:#2a71c6;color:#fff;}
+  .primary:hover{background:#3d8bff;}
+  .stop{background:#ef4444;border-color:#b91c1c;color:#fff;}
+  .stop:hover{background:#dc2626;}
+  .muted{background:#1f2937;color:var(--muted);border-color:#374151;}
+  .muted:hover{background:#374151;}
+  
+  /* Typography */
+  .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,"Cascadia Mono","Segoe UI Mono","Roboto Mono",monospace;font-size:14px;}
+  .grid{display:flex;flex-direction:column;gap:12px;}
+  
+  /* Stats with better mobile layout */
+  .stat{
+    display:flex;justify-content:space-between;align-items:center;
+    font-size:15px;color:var(--fg);padding:12px 0;border-bottom:1px solid #1f2937;
+  }
+  .stat:last-child{border-bottom:none;}
+  .stat span:first-child{color:var(--muted);font-weight:600;}
+  .stat span:last-child{font-weight:700;text-align:right;max-width:60%;word-break:break-all;}
+  
+  /* Mobile-optimized hits display */
+  .hit{
+    border-left:6px solid var(--ok);padding:16px;margin:12px 0;
+    background:rgba(34,197,94,0.1);border-radius:12px;animation:hitGlow 1s ease-out;
+  }
+  .hit b{font-size:16px;color:var(--ok);}
+  .hit .mono{margin:8px 0;word-break:break-all;line-height:1.4;}
+  
+  /* Mobile log */
+  .log{
+    height:200px;overflow:auto;background:#0a1220;border-radius:16px;
+    padding:16px;border:2px solid #243244;font-size:13px;line-height:1.4;
+    -webkit-overflow-scrolling:touch;
+  }
+  
+  /* Mobile-friendly text sizes */
+  .small{font-size:14px;color:#98a7b8;}
+  .warn{color:var(--warn)} .ok{color:var(--ok)} .err{color:var(--err)}
+  
+  /* Mobile pill */
+  .pill{
+    display:inline-block;padding:6px 12px;border-radius:20px;
+    border:1px solid #243244;background:#0e1520;font-size:12px;
+    margin-left:8px;font-weight:600;
+  }
+  
+  /* Mobile checkbox */
+  .checkbox-row{
+    display:flex;align-items:center;gap:12px;margin:16px 0;
+    padding:16px;background:#0e1520;border-radius:12px;border:1px solid #243244;
+  }
+  .checkbox-row input[type="checkbox"]{
+    width:24px;height:24px;margin:0;accent-color:var(--acc);
+    transform:scale(1.2);
+  }
+  .checkbox-row label{margin:0;font-size:15px;font-weight:600;}
+  
+  /* Animation */
+  @keyframes hitGlow {
+    0% { background-color: rgba(34, 197, 94, 0.3); transform: scale(1.02); }
+    100% { background-color: rgba(34, 197, 94, 0.1); transform: scale(1); }
+  }
+  
+  /* Responsive improvements for larger screens */
+  @media (min-width: 640px) {
+    main{max-width:600px;margin:0 auto;padding:24px;}
+    .row{flex-direction:row;}
+    .btns{flex-direction:row;}
+    h1{font-size:24px;}
+  }
+  
+  /* Dark mode optimizations */
+  @media (prefers-color-scheme: dark) {
+    input,select,button{border-color:#374151;}
+  }
+  
+  /* Reduce motion for accessibility */
+  @media (prefers-reduced-motion: reduce) {
+    *{animation-duration:0.01ms !important;transition-duration:0.01ms !important;}
+  }
+</style>
+</head>
+<body>
+<header>
+  <h1>BTC Vanity Range (Mobile) <span id="libState" class="pill">se încarcă bibliotecile…</span></h1>
+  <div class="sub">Generator de adrese Bitcoin vanity pentru telefoane mobile</div>
+</header>
+
+<main>
+  <div class="card grid">
+    <div class="row">
+      <div>
+        <label>Prefix (ex: <span class="mono">1PWo3JeB9jrGwfHDNpdGK54CRas7fsVzXU</span>)</label>
+        <input id="prefix" placeholder="1PWo3JeB" value="1PWo3JeB" />
+      </div>
+      <div>
+        <label>Tip cheie publică</label>
+        <select id="pkType">
+          <option value="compressed" selected>Compressed</option>
+          <option value="uncompressed">Uncompressed</option>
+          <option value="both">Ambele</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Start (hex fără 0x)</label>
+        <input id="startHex" class="mono" value="400000002464b96e00" />
+      </div>
+      <div>
+        <label>Stop (hex fără 0x)</label>
+        <input id="endHex" class="mono" value="7ffffffff7a8545400" />
+      </div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label>Rapoarte progres (la N chei testate)</label>
+        <input id="reportEvery" type="number" value="5000" />
+      </div>
+      <div>
+        <label>Oprește după N HIT-uri (0 = fără limită)</label>
+        <input id="stopAfterHits" type="number" value="0" />
+      </div>
+    </div>
+
+    <div class="checkbox-row">
+      <input type="checkbox" id="vibrateOnHit" checked />
+      <label for="vibrateOnHit">Vibrează când găsește un rezultat</label>
+    </div>
+
+    <div class="btns">
+      <button id="startBtn" class="primary" disabled>Start</button>
+      <button id="stopBtn" class="stop" disabled>Stop</button>
+    </div>
+    <div class="btns" style="flex-direction: column;">
+      <button id="exportBtn" class="muted" disabled>Exportă HIT-uri (.txt)</button>
+    </div>
+    <div id="libMsg" class="small warn">Așteaptă încărcarea bibliotecilor (internet necesar la prima pornire)…</div>
+  </div>
+
+  <div class="card">
+    <div class="stat"><span>Stare:</span><span id="status" class="ok">inactiv</span></div>
+    <div class="stat"><span>Ultima cheie (random):</span><span id="curKey" class="mono">-</span></div>
+    <div class="stat"><span>Chei testate:</span><span id="tested">0</span></div>
+    <div class="stat"><span>Viteză estimată:</span><span id="speed">0 /s</span></div>
+    <div class="stat"><span>HIT-uri:</span><span id="hitsCount">0</span></div>
+    <div class="stat"><span>Timp estimat:</span><span id="estimatedTime" class="warn">calculez...</span></div>
+    <div class="stat"><span>Dificultate:</span><span id="difficulty">-</span></div>
+  </div>
+
+  <div class="card">
+    <label>Rezultate</label>
+    <div id="hits"></div>
+  </div>
+
+  <div class="card">
+    <label>Log</label>
+    <pre id="log" class="log"></pre>
+  </div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const logEl = $("#log"), hitsEl = $("#hits"), statusEl = $("#status");
+const testedEl = $("#tested"), speedEl = $("#speed"), curKeyEl = $("#curKey"), hitsCountEl = $("#hitsCount");
+const estimatedTimeEl = $("#estimatedTime"), difficultyEl = $("#difficulty");
+const startBtn = $("#startBtn"), stopBtn = $("#stopBtn"), exportBtn = $("#exportBtn");
+const libMsg = $("#libMsg"), libState = $("#libState");
+
+// Global variables
+let vibrateSupported = false;
+
+function log(msg, cls){ 
+  const t=new Date().toLocaleTimeString(); 
+  const line=`[${t}] ${msg}\n`; 
+  logEl.textContent+=line; 
+  logEl.scrollTop=logEl.scrollHeight; 
+  if(cls){ libState.className="pill "+cls; } 
+}
+
+// Enhanced difficulty and probability calculation
+function calculateDifficulty(prefix) {
+  const effectivePrefix = prefix.startsWith('1') ? prefix.slice(1) : prefix;
+  if (effectivePrefix.length === 0) return 1;
+  
+  let difficulty = 1;
+  for (let i = 0; i < effectivePrefix.length; i++) {
+    if (i === 0) {
+      difficulty *= 25; // First character after '1' has limited possibilities
+    } else {
+      difficulty *= 58; // Full Base58 alphabet
+    }
+  }
+  return Math.round(difficulty);
+}
+
+function calculateIntervalSize() {
+  let startHex = $("#startHex").value.trim().toLowerCase().replace(/^0x/, "");
+  let endHex = $("#endHex").value.trim().toLowerCase().replace(/^0x/, "");
+  
+  if (!startHex || !endHex) return 0n;
+  
+  try {
+    let start = BigInt("0x" + startHex);
+    let end = BigInt("0x" + endHex);
+    if (start > end) [start, end] = [end, start];
+    return end - start + 1n;
+  } catch (e) {
+    return 0n;
+  }
+}
+
+function calculateRealProbability(prefix, intervalSize, pkType) {
+  const difficulty = calculateDifficulty(prefix);
+  const checksPerKey = (pkType === 'both') ? 2 : 1;
+  
+  // Total attempts = interval size × checks per key
+  const totalAttempts = Number(intervalSize) * checksPerKey;
+  
+  // Probability of NOT finding it in one attempt
+  const probNotFound = (difficulty - 1) / difficulty;
+  
+  // Probability of NOT finding it in all attempts
+  const probNotFoundAll = Math.pow(probNotFound, totalAttempts);
+  
+  // Probability of finding at least one
+  const probSuccess = 1 - probNotFoundAll;
+  
+  // Expected number of matches
+  const expectedMatches = totalAttempts / difficulty;
+  
+  return {
+    probability: probSuccess,
+    expectedMatches: expectedMatches,
+    totalAttempts: totalAttempts,
+    difficulty: difficulty
+  };
+}
+
+function formatTime(seconds) {
+  if (seconds < 60) return `${Math.round(seconds)}s`;
+  if (seconds < 3600) return `${Math.round(seconds/60)}m`;
+  if (seconds < 86400) return `${Math.round(seconds/3600)}h`;
+  if (seconds < 31536000) return `${Math.round(seconds/86400)}d`;
+  return `${Math.round(seconds/31536000)}ani`;
+}
+
+function formatNumber(num) {
+  if (num < 1000) return num.toString();
+  if (num < 1000000) return `${(num/1000).toFixed(1)}K`;
+  if (num < 1000000000) return `${(num/1000000).toFixed(1)}M`;
+  if (num < 1000000000000) return `${(num/1000000000).toFixed(1)}B`;
+  return `${(num/1000000000000).toFixed(1)}T`;
+}
+
+function formatProbability(prob) {
+  if (prob >= 0.99) return "~100%";
+  if (prob >= 0.95) return `${Math.round(prob * 100)}%`;
+  if (prob >= 0.1) return `${(prob * 100).toFixed(1)}%`;
+  if (prob >= 0.01) return `${(prob * 100).toFixed(2)}%`;
+  if (prob >= 0.001) return `${(prob * 1000).toFixed(1)} în 1000`;
+  if (prob >= 0.000001) return `${(prob * 1000000).toFixed(1)} în 1M`;
+  return "aproape 0%";
+}
+
+function updateEstimatedTime() {
+  const prefix = $("#prefix").value || "1";
+  const pkType = $("#pkType").value;
+  const intervalSize = calculateIntervalSize();
+  
+  if (intervalSize === 0n) {
+    estimatedTimeEl.textContent = "interval invalid";
+    estimatedTimeEl.className = "err";
+    difficultyEl.textContent = "-";
+    return;
+  }
+  
+  const stats = calculateRealProbability(prefix, intervalSize, pkType);
+  
+  // Display difficulty
+  difficultyEl.textContent = formatNumber(stats.difficulty);
+  
+  // Get current speed
+  const speedText = speedEl.textContent;
+  const currentSpeed = parseInt(speedText.replace(/[^0-9]/g, '')) || 1000;
+  
+  // Calculate time to scan entire interval
+  const timeToScanAll = Number(intervalSize) / currentSpeed;
+  
+  // Display estimation based on probability and conditional expectation
+  let timeDisplay, timeClass;
+  
+  if (stats.probability < 0.01) {
+    // Very low probability - warn user
+    timeDisplay = `${formatProbability(stats.probability)} șansă`;
+    timeClass = "err";
+  } else if (stats.expectedMatches < 0.1) {
+    // Low expected matches but decent probability
+    timeDisplay = `${formatTime(timeToScanAll)} (${formatProbability(stats.probability)})`;
+    timeClass = "warn";
+  } else {
+    // Good probability - calculate conditional expected time
+    // Given that at least one exists, expected position is interval_size / (expected_matches + 1)
+    // This accounts for the fact that we're looking for the FIRST occurrence
+    const conditionalExpectedPosition = Number(intervalSize) / (stats.expectedMatches + 1);
+    const conditionalTime = conditionalExpectedPosition / currentSpeed;
+    
+    timeDisplay = formatTime(conditionalTime);
+    timeClass = conditionalTime < 3600 ? 'ok' : conditionalTime < 86400 ? 'warn' : 'err';
+  }
+  
+  estimatedTimeEl.textContent = timeDisplay;
+  estimatedTimeEl.className = timeClass;
+}
+
+// Check device capabilities
+function checkCapabilities() {
+  if ('vibrate' in navigator) {
+    vibrateSupported = true;
+    log("✅ Vibration API detectat", "ok");
+  } else {
+    log("❌ Vibration API NU este suportat", "warn");
+  }
+}
+
+// Vibration function
+function vibrateOnSuccess() {
+  if (vibrateSupported && $("#vibrateOnHit").checked) {
+    try {
+      navigator.vibrate([300, 100, 300]);
+      log("📳 Vibrare activată pentru HIT!", "ok");
+    } catch (error) {
+      log(`❌ Eroare la vibrare: ${error.message}`, "err");
+    }
+  }
+}
+
+
+
+// Initialize
+checkCapabilities();
+updateEstimatedTime();
+
+// Event listeners
+$("#prefix").addEventListener('input', updateEstimatedTime);
+$("#pkType").addEventListener('change', updateEstimatedTime);
+</script>
+
+<script type="module">
+// ESM imports with submodule fallbacks
+async function importFirst(urls){
+  let lastErr;
+  for (const url of urls){
+    try { 
+      const m = await import(url); 
+      console.log("Încărcat: "+url); 
+      return m; 
+    }
+    catch(e){ 
+      lastErr=e; 
+      console.log("Eșec import: "+url+" → "+(e?.message||e)); 
+    }
+  }
+  throw lastErr || new Error("Import eșuat pe toate sursele");
+}
+
+let secp, SHA256, RIPEMD160;
+try {
+  console.log("🔄 Începem încărcarea bibliotecilor...");
+  
+  const secpMod = await importFirst([
+    "https://esm.sh/@noble/secp256k1@1.7.1",
+    "https://esm.sh/@noble/secp256k1@1.7.0",
+    "https://cdn.jsdelivr.net/npm/@noble/secp256k1@1.7.1/+esm",
+    "https://cdn.jsdelivr.net/npm/@noble/secp256k1@1.7.0/+esm",
+    "https://unpkg.com/@noble/secp256k1@1.7.1/lib/index.js"
+  ]);
+  console.log("✅ secp256k1 încărcat cu succes");
+  
+  const shaMod = await importFirst([
+    "https://esm.sh/@noble/hashes@1.4.0/sha256",
+    "https://esm.sh/@noble/hashes@1.3.0/sha256",
+    "https://cdn.jsdelivr.net/npm/@noble/hashes@1.4.0/+esm",
+    "https://cdn.jsdelivr.net/npm/@noble/hashes@1.3.0/+esm",
+    "https://unpkg.com/@noble/hashes@1.4.0/lib/sha256.js"
+  ]);
+  console.log("✅ sha256 încărcat cu succes");
+  
+  const ripemdMod = await importFirst([
+    "https://esm.sh/@noble/hashes@1.4.0/ripemd160",
+    "https://esm.sh/@noble/hashes@1.3.0/ripemd160",
+    "https://cdn.jsdelivr.net/npm/@noble/hashes@1.4.0/+esm",
+    "https://cdn.jsdelivr.net/npm/@noble/hashes@1.3.0/+esm",
+    "https://unpkg.com/@noble/hashes@1.4.0/lib/ripemd160.js"
+  ]);
+  console.log("✅ ripemd160 încărcat cu succes");
+  
+  secp = secpMod;
+  
+  // Debug what we got from the imports
+  console.log(`secp256k1 module keys: ${Object.keys(secpMod).join(', ')}`);
+  console.log(`secp256k1 CURVE:`, secpMod.CURVE);
+  console.log(`secp256k1 getPublicKey:`, typeof secpMod.getPublicKey);
+  console.log(`SHA256 module keys: ${Object.keys(shaMod).join(', ')}`);
+  console.log(`RIPEMD160 module keys: ${Object.keys(ripemdMod).join(', ')}`);
+  
+  SHA256 = shaMod.sha256;
+  RIPEMD160 = ripemdMod.ripemd160;
+  
+  // Verify we got the functions
+  console.log(`SHA256 type: ${typeof SHA256}`);
+  console.log(`RIPEMD160 type: ${typeof RIPEMD160}`);
+  
+  if (typeof SHA256 !== 'function') {
+    throw new Error(`SHA256 nu este o funcție: ${typeof SHA256}`);
+  }
+  if (typeof RIPEMD160 !== 'function') {
+    throw new Error(`RIPEMD160 nu este o funcție: ${typeof RIPEMD160}`);
+  }
+  
+  console.log("✅ Funcțiile SHA256 și RIPEMD160 sunt valide");
+  
+  // Test the functions with a simple input
+  try {
+    const testInput = new Uint8Array([1, 2, 3]);
+    const sha256Result = SHA256(testInput);
+    const ripemd160Result = RIPEMD160(testInput);
+    console.log("✅ Funcțiile hash funcționează corect");
+  } catch (testError) {
+    console.error("❌ Eroare la testarea funcțiilor hash:", testError);
+    throw new Error(`Funcțiile hash nu funcționează: ${testError.message}`);
+  }
+  
+  // Test secp256k1 functionality
+  try {
+    if (!secp.CURVE) {
+      throw new Error("secp.CURVE este undefined");
+    }
+    if (!secp.getPublicKey) {
+      throw new Error("secp.getPublicKey este undefined");
+    }
+    
+    // Test with a simple private key
+    const testPrivKey = new Uint8Array(32);
+    testPrivKey[31] = 1; // Set last byte to 1
+    const testPubKey = secp.getPublicKey(testPrivKey, true);
+    console.log("✅ secp256k1 funcționează corect");
+  } catch (secpError) {
+    console.error("❌ Eroare la testarea secp256k1:", secpError);
+    throw new Error(`secp256k1 nu funcționează: ${secpError.message}`);
+  }
+  
+  // Use the global log function
+  const logFn = window.log || document.querySelector("#log") && ((msg, cls) => {
+    const t=new Date().toLocaleTimeString(); 
+    const line=`[${t}] ${msg}\n`; 
+    document.querySelector("#log").textContent+=line; 
+    document.querySelector("#log").scrollTop=document.querySelector("#log").scrollHeight; 
+    if(cls && document.querySelector("#libState")){ 
+      document.querySelector("#libState").className="pill "+cls; 
+    } 
+  });
+  
+  if (logFn) {
+    logFn("✅ Toate bibliotecile încărcate cu succes!", "ok");
+  }
+  
+  $("#libState").textContent = "biblioteci încărcate";
+  $("#libState").className = "pill ok";
+  $("#startBtn").disabled = false;
+  $("#libMsg").textContent = "Gata! Poți apăsa Start.";
+  
+  console.log("✅ Interfața activată - poți apăsa Start!");
+  
+} catch(e){
+  console.error("❌ Eroare la încărcarea bibliotecilor:", e);
+  $("#libState").textContent = "eroare la încărcare";
+  $("#libState").className = "pill err";
+  $("#startBtn").disabled = true;
+  $("#libMsg").innerHTML = "Nu s-au putut încărca bibliotecile. Eroare: <span class='err'>"+(e?.message||e)+"</span>";
+  throw e;
+}
+
+// Scanning logic
+let running=false, tested=0, hits=0;
+let lastTick=0, lastTested=0;
+let hitsStore=[];
+
+function hexToBytes(hex){ 
+  if(hex.length%2) hex='0'+hex; 
+  const out=new Uint8Array(hex.length/2); 
+  for(let i=0,j=0;i<out.length;i++,j+=2) out[i]=parseInt(hex.slice(j,j+2),16); 
+  return out; 
+}
+
+function bytesToHex(u8){ 
+  return Array.from(u8).map(b=>b.toString(16).padStart(2,'0')).join(''); 
+}
+
+function base58check(payload){
+  const checksum = SHA256(SHA256(payload)).slice(0,4);
+  const data = new Uint8Array(payload.length+4);
+  data.set(payload,0); 
+  data.set(checksum,payload.length);
+  const b58='123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz';
+  let x = BigInt('0x'+bytesToHex(data)), out='';
+  while(x>0n){ 
+    const mod=x%58n; 
+    out=b58[Number(mod)]+out; 
+    x=x/58n; 
+  }
+  let zeros=0; 
+  for(let i=0;i<data.length && data[i]===0;i++) zeros++;
+  return '1'.repeat(zeros)+out;
+}
+
+function pubkeyToP2PKHAddress(privBytes, compressed=true){
+  const pub = secp.getPublicKey(privBytes, compressed);
+  const h160 = RIPEMD160(SHA256(pub));
+  const versioned = new Uint8Array(1 + h160.length);
+  versioned[0]=0x00; 
+  versioned.set(h160,1);
+  return base58check(versioned);
+}
+
+function randomBigIntBelow(n){
+  if (n<=1n) return 0n;
+  const bits = n.toString(2).length;
+  const bytes = Math.ceil(bits/8);
+  while(true){
+    const buf = new Uint8Array(bytes);
+    crypto.getRandomValues(buf);
+    let v=0n; 
+    for(let i=0;i<buf.length;i++) v=(v<<8n)+BigInt(buf[i]);
+    const max = (1n << BigInt(bytes*8)) - 1n;
+    const limit = max - (max % n);
+    if (v <= limit) return v % n;
+  }
+}
+
+function randomKeyBetween(start,end){ 
+  const range=end-start+1n; 
+  return start + randomBigIntBelow(range); 
+}
+
+function updateSpeed(){
+  const now = performance.now();
+  const dt = (now - lastTick)/1000;
+  if (dt >= 1){
+    const delta = tested - lastTested;
+    const spd = Math.round(delta/dt);
+    speedEl.textContent = `${spd.toLocaleString()} /s`;
+    lastTick = now; 
+    lastTested = tested;
+    updateEstimatedTime();
+  }
+}
+
+function addHit(privHex, addr, type){
+  const div = document.createElement("div");
+  div.className = "hit small";
+  div.innerHTML = `<div><b>HIT (${type})</b> 🎉</div>
+  <div class="mono">PrivKey: ${privHex}</div>
+  <div class="mono">Address: ${addr}</div>`;
+  $("#hits").prepend(div);
+  
+  const rec = `${privHex};${addr};${type}`;
+  hitsStore.push(rec);
+  hitsCountEl.textContent = String(hitsStore.length);
+  
+  log(`🎯 HIT găsit! ${type} - ${addr}`, "ok");
+  vibrateOnSuccess();
+}
+
+async function yieldToUI(){
+  await new Promise(requestAnimationFrame);
+  await new Promise(r => setTimeout(r, 0));
+}
+
+async function runScan(){
+  const prefix = $("#prefix").value || "1";
+  const pkType = $("#pkType").value;
+  const reportEvery = Math.max(1, parseInt($("#reportEvery").value || "5000", 10));
+  const stopAfterHits = Math.max(0, parseInt($("#stopAfterHits").value || "0", 10));
+  let startHex = $("#startHex").value.trim().toLowerCase().replace(/^0x/, "");
+  let endHex = $("#endHex").value.trim().toLowerCase().replace(/^0x/, "");
+  
+  if (!startHex || !endHex){ 
+    log("Interval invalid.", "err"); 
+    return; 
+  }
+  
+  let start = BigInt("0x"+startHex), end = BigInt("0x"+endHex);
+  if (start > end) [start, end] = [end, start];
+  const N = secp.CURVE?.n || secp.curve?.n || 0xFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFFEBAAEDCE6AF48A03BBFD25E8CD0364141n;
+  if (start < 1n) start = 1n;
+  if (end >= N) end = N - 1n;
+
+  // Reset everything
+  tested=0; hits=0; hitsStore=[];
+  testedEl.textContent="0"; 
+  hitsCountEl.textContent="0"; 
+  speedEl.textContent="0 /s"; 
+  $("#hits").innerHTML="";
+  $("#curKey").textContent = "-";
+  logEl.textContent = "";
+  updateEstimatedTime();
+
+  running=true;
+  statusEl.textContent = "rulează";
+  startBtn.disabled = true; 
+  stopBtn.disabled = false; 
+  exportBtn.disabled = true;
+  
+  log(`Start scanare: prefix="${prefix}", tip=${pkType}`);
+  
+  // Add interval size calculation here
+  const intervalSize = calculateIntervalSize();
+  log(`Interval: [${start.toString(16)} .. ${end.toString(16)}] (${formatNumber(Number(intervalSize))} chei)`);
+  log(`Dificultate: ${formatNumber(calculateDifficulty(prefix))}`);
+  
+  // Add error handling for probability calculation
+  try {
+    const probStats = calculateRealProbability(prefix, intervalSize, pkType);
+    log(`Probabilitate găsire: ${formatProbability(probStats.probability)}`);
+    log(`Rezultate așteptate: ${probStats.expectedMatches.toFixed(2)}`);
+  } catch (e) {
+    log(`Eroare calcul probabilitate: ${e.message}`, "warn");
+  }
+  
+  log(`Vibrare: ${$("#vibrateOnHit").checked ? 'activă' : 'dezactivată'}`);
+
+  const wantC = pkType==='compressed' || pkType==='both';
+  const wantU = pkType==='uncompressed' || pkType==='both';
+
+  let since = 0n;
+  const CHUNK = 50n;
+
+  while (running){
+    for (let i=0n; i<CHUNK; i++){
+      const k = randomKeyBetween(start, end);
+      const kHex = k.toString(16).padStart(64,'0');
+      const priv = hexToBytes(kHex);
+      
+      if (wantC){
+        const addr = pubkeyToP2PKHAddress(priv,true);
+        if (addr.startsWith(prefix)){ 
+          addHit(kHex, addr, 'compressed'); 
+          if (stopAfterHits>0 && hitsStore.length>=stopAfterHits){ 
+            running=false; 
+            break; 
+          } 
+        }
+      }
+      
+      if (wantU && running){
+        const addr = pubkeyToP2PKHAddress(priv,false);
+        if (addr.startsWith(prefix)){ 
+          addHit(kHex, addr, 'uncompressed'); 
+          if (stopAfterHits>0 && hitsStore.length>=stopAfterHits){ 
+            running=false; 
+            break; 
+          } 
+        }
+      }
+      
+      tested++; 
+      since++;
+      
+      if (since >= BigInt(reportEvery)){
+        since = 0n;
+        curKeyEl.textContent = kHex;
+        testedEl.textContent = tested.toLocaleString();
+        updateSpeed();
+      }
+    }
+    
+    if (!running) break;
+    await yieldToUI();
+  }
+
+  statusEl.textContent = "inactiv";
+  startBtn.disabled = false; 
+  stopBtn.disabled = true;
+  exportBtn.disabled = hitsStore.length === 0;
+  log("Scan terminat.");
+}
+
+// Event listeners
+startBtn.addEventListener("click", ()=>{ if (!running) runScan(); });
+stopBtn.addEventListener("click", ()=>{ 
+  running=false; 
+  stopBtn.disabled=true; 
+  statusEl.textContent='oprire…';
+});
+
+exportBtn.addEventListener("click", ()=>{
+  const blob = new Blob([hitsStore.join("\\n") + "\\n"], {type:"text/plain"});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url; 
+  a.download = "btc_vanity_hits.txt";
+  document.body.appendChild(a); 
+  a.click(); 
+  a.remove();
+  URL.revokeObjectURL(url);
+});
+</script>
+
+<noscript>
+  <div style="padding:12px;color:#fff;background:#b91c1c">E nevoie de JavaScript activ!</div>
+</noscript>
+</body>
+</html>
